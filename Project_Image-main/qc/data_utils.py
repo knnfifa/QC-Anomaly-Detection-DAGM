@@ -2,7 +2,8 @@ from pathlib import Path
 from typing import List
 import os
 
-IMG_EXTS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"}
+IMG_EXTS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff",
+            ".PNG", ".JPG", ".JPEG", ".BMP", ".TIF", ".TIFF"}
 
 def list_images(root: Path) -> List[Path]:
     root = Path(root)

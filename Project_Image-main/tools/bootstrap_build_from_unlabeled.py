@@ -1,5 +1,5 @@
 from __future__ import annotations
-
+import os
 import argparse
 import json
 import shutil
@@ -79,6 +79,9 @@ def main():
 
     # -------- อ่านรูป unlabeled (กรอง *_label + โฟลเดอร์ label/mask/gt) --------
     imgs_all = list_images(in_dir)
+    print(f"[debug] in_dir absolute: {in_dir.resolve()}")
+    print(f"[debug] in_dir exists: {in_dir.exists()}")
+    print(f"[debug] os.listdir: {os.listdir(str(in_dir)) if in_dir.exists() else 'N/A'}")
     imgs = []
     for p in imgs_all:
         # ข้ามถ้าชื่อไฟล์บอกว่าเป็น label

@@ -23,7 +23,6 @@ def preprocess(img, cfg: Dict[str, Any]):
 
     # Bilateral (edge-preserving denoise)
     bilateral_d = int(_get(cfg, "bilateral_d", 5))
-    # ใช้ sigma ค่าคงที่ตามโค้ดเดิม
     gray = cv2.bilateralFilter(gray, bilateral_d, 75, 75)
 
     # Sharpen
@@ -33,41 +32,45 @@ def preprocess(img, cfg: Dict[str, Any]):
     return sharp
 
 def segment_defects(pre, cfg: Dict[str, Any]):
-    # Adaptive threshold (Gaussian)
-    blk = int(_get(cfg, "adaptive_block", 31))
-    if blk < 3: blk = 3
-    if blk % 2 == 0: blk += 1
-    C = int(_get(cfg, "adaptive_C", -5))
+    min_area = int(_get(cfg, "min_area_px", 50))
+    mo = max(1, int(_get(cfg, "morph_open", 2)))
+    mc = max(1, int(_get(cfg, "morph_close", 3)))
+    kernel_o = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (mo, mo))
+    kernel_c = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (mc, mc))
 
-    th = cv2.adaptiveThreshold(pre, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
-                               cv2.THRESH_BINARY_INV, blk, C)
+    # ── Bright spot detection (จุดสว่างกว่า background) ──
+    # ใช้ top-hat transform หา local bright spots
+    kernel_tophat = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21))
+    tophat = cv2.morphologyEx(pre, cv2.MORPH_TOPHAT, kernel_tophat)
+    _, mask_bright = cv2.threshold(tophat, 30, 255, cv2.THRESH_BINARY)
+    mask_bright = cv2.morphologyEx(mask_bright, cv2.MORPH_OPEN, kernel_o)
+    mask_bright = cv2.morphologyEx(mask_bright, cv2.MORPH_CLOSE, kernel_c)
 
-    # Morphology
-    mo = int(_get(cfg, "morph_open", 3))
-    mc = int(_get(cfg, "morph_close", 5))
-    mo = max(1, mo)
-    mc = max(1, mc)
-    kernel_o = cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(mo,mo))
-    kernel_c = cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(mc,mc))
-    th = cv2.morphologyEx(th, cv2.MORPH_OPEN, kernel_o)
-    th = cv2.morphologyEx(th, cv2.MORPH_CLOSE, kernel_c)
+    # ── Dark spot detection (จุดมืดกว่า background) ──
+    kernel_blackhat = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21))
+    blackhat = cv2.morphologyEx(pre, cv2.MORPH_BLACKHAT, kernel_blackhat)
+    _, mask_dark = cv2.threshold(blackhat, 30, 255, cv2.THRESH_BINARY)
+    mask_dark = cv2.morphologyEx(mask_dark, cv2.MORPH_OPEN, kernel_o)
+    mask_dark = cv2.morphologyEx(mask_dark, cv2.MORPH_CLOSE, kernel_c)
 
-    # Remove tiny blobs
-    min_area = int(_get(cfg, "min_area_px", 200))
-    num_labels, labels, stats, centroids = cv2.connectedComponentsWithStats(th, connectivity=8)
-    mask = np.zeros_like(th)
+    # รวมทั้ง 2
+    mask_combined = cv2.bitwise_or(mask_bright, mask_dark)
+
+    # กรอง blob เล็กเกินไป
+    num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(
+        mask_combined, connectivity=8)
+    mask = np.zeros_like(mask_combined)
     for i in range(1, num_labels):
-        area = stats[i, cv2.CC_STAT_AREA]
-        if area >= min_area:
-            mask[labels==i] = 255
+        if stats[i, cv2.CC_STAT_AREA] >= min_area:
+            mask[labels == i] = 255
     return mask
 
 def mask_to_boxes(mask):
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     boxes = []
     for c in contours:
-        x,y,w,h = cv2.boundingRect(c)
+        x, y, w, h = cv2.boundingRect(c)
         area = cv2.contourArea(c)
         perim = cv2.arcLength(c, True)
-        boxes.append((x,y,w,h,area,perim,c))
+        boxes.append((x, y, w, h, area, perim, c))
     return boxes

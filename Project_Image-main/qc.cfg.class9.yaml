@@ -1,11 +1,11 @@
 paths:
-  train_normal: data_test/class9_train_normal
-  infer_input: data_test/class9_clean
-  label_lookup_root: ''
+  train_normal: class9_test_normal
+  infer_input: class9_test_normal
+  train_normal_Test: class9_test_normal
+  infer_input_Test: class9_test_normal
   out_dir: out_class9
-  train_normal_Test: data_test/class9_train_normal
-  infer_input_Test: data_test/class9_clean
   out_dir_Test: out_class9
+  label_lookup_root: ''
   label_lookup_root_Test: ''
   dagm_root: data/DAGM_2007
 infer:

@@ -1,9 +1,8 @@
 ﻿# --- Python / Env ---
 __pycache__/
 *.pyc
-.venv*/
-env/
-*.egg-info/
+.env
+history.csv
 
 # --- IDE / OS ---
 .vscode/
@@ -12,6 +11,12 @@ env/
 Thumbs.db
 
 # --- Data / Outputs / Runs (not tracked) ---
+dagm_class4/
+dagm_class7/
+dagm_class9/
+out_class4/
+out_class7/
+patchcore_output/
 data/
 data_*/
 data-test/
@@ -32,17 +37,21 @@ logs/
 *.zip
 *.7z
 *.joblib
-*.pth
+
+# --- Config (เก็บไว้ให้คนอื่นใช้) ---
 *.yaml
 !qc.cfg.yaml
 !qc.cfg.class9.yaml
 
-# --- Image dumps (ถาจะเกบรป ใช LFS แทน) ---
+# --- Images (ยกเว้น docs/assets) ---
 *.png
 *.jpg
 *.jpeg
 *.tif
 *.tiff
+!docs/**
+!assets/**
+!README_assets/**
 
 # --- Backups ---
 *.bak
